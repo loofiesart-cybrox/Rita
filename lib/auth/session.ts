@@ -25,11 +25,25 @@ export class SafeDomainError extends Error {
   }
 }
 
+function isNextPrerenderBailoutError(err: unknown): err is Error {
+  return (
+    err instanceof Error &&
+    err.message.includes('needs to bail out of prerendering')
+  );
+}
+
 export function toSafeErrorResponse(
   err: unknown,
   fallbackMessage: string,
   fallbackStatus = 500
 ): NextResponse {
+  // Next uses this internal error to stop static rendering when a route reads
+  // request-bound data. Let Next handle the bailout instead of turning it into
+  // a misleading API error during the build.
+  if (isNextPrerenderBailoutError(err)) {
+    throw err;
+  }
+
   if (err instanceof AuthError) {
     return NextResponse.json(
       {
