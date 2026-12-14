@@ -13,6 +13,7 @@ import { isValidSolanaAddress } from '@/lib/validation';
 import {
   getSolanaTokenByMint,
   getTrendingSolanaTokens,
+  getUsdPricesByMints,
   searchSolanaTokens,
 } from '@/services/coingecko';
 import {
@@ -125,21 +126,52 @@ function numOrNull(raw: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-function classifyRwaAssetClass(
+const KNOWN_STOCK_ROOTS = new Set([
+  'NVDA', 'AAPL', 'TSLA', 'MSFT', 'AMZN', 'META', 'GOOGL', 'GOOG',
+  'COIN', 'MSTR', 'HOOD', 'PLTR', 'CRCL', 'NFLX', 'AMD', 'AVGO',
+  'JPM', 'V', 'MA', 'UNH', 'LLY', 'BRK', 'ORCL', 'CRM', 'UBER',
+  'ABNB', 'GME', 'AMC', 'BABA', 'TSM', 'ARM', 'INTC', 'DIS', 'KO',
+  'PEP', 'WMT', 'COST', 'NKE', 'SBUX', 'BA', 'XOM', 'CVX', 'MCD',
+  'SPACEX', 'OPENAI', 'ANTHROPIC', 'STRIPE', 'DATABRICKS', 'XAI',
+]);
+
+const KNOWN_ETF_ROOTS = new Set([
+  'SPY', 'QQQ', 'IVV', 'VOO', 'TLT', 'GLD', 'SLV', 'CSPX', 'IB01', 'SGOV', 'SHV',
+]);
+
+export function classifyRwaAssetClass(
   rawClass?: string | null,
   rawCategory?: string | null,
   name?: string | null,
-  symbol?: string | null
+  symbol?: string | null,
+  tags?: string[] | null
 ): Exclude<DiscoverAssetClass, 'crypto'> {
-  const hay = `${rawClass || ''} ${rawCategory || ''} ${name || ''} ${symbol || ''}`.toLowerCase();
-  if (/\b(etf|fund|index|s&p|nasdaq|sp500|cspx|ib01|spy|qqq)\b/.test(hay)) {
+  const sym = (symbol || '').trim().toUpperCase();
+  const symRoot = sym.replace(/(?:X|ON)$/, '').replace(/^R(?=[A-Z]{2,5}$)/, '');
+  const tagStr = (tags || []).join(' ');
+  const hay = `${rawClass || ''} ${rawCategory || ''} ${name || ''} ${sym} ${tagStr}`.toLowerCase();
+
+  if (
+    KNOWN_ETF_ROOTS.has(sym) ||
+    KNOWN_ETF_ROOTS.has(symRoot) ||
+    /\b(etf|etfs|fund|index|s&p|nasdaq|sp500|cspx|ib01|spy|qqq)\b/.test(hay)
+  ) {
     return 'etfs';
-  }
-  if (/\b(equity|equities|stock|stocks|share|shares|nvda|aapl|tsla|coin|msft|amzn)\b/.test(hay)) {
-    return 'stocks';
   }
   if (/\b(gold|silver|oil|commodity|commodities|paxg|xaut|metal|uranium|copper)\b/.test(hay)) {
     return 'commodities';
+  }
+  if (/\b(usdy|ousg|usyc|buidl|treasury|t-bill|tbill|dollar yield|money market)\b/.test(hay)) {
+    return 'rwa';
+  }
+  if (
+    KNOWN_STOCK_ROOTS.has(sym) ||
+    KNOWN_STOCK_ROOTS.has(symRoot) ||
+    /(xstock|prestock|dshare|remora|tokenized[- ]stock|equit(?:y|ies)|\bstock\b|\bstocks\b|\bshare\b|\bshares\b)/.test(
+      hay
+    )
+  ) {
+    return 'stocks';
   }
   return 'rwa';
 }
@@ -520,6 +552,7 @@ const JUPITER_RWA_QUERIES = [
   'USDY',
   'Backed',
   'PreStocks',
+  'Remora',
   'Gold',
 ];
 
@@ -533,6 +566,10 @@ function inferRwaIssuerFromName(
     return { issuer: 'Backed Finance (xStocks)', verified: true };
   }
   if (hay.includes('prestock')) return { issuer: 'PreStocks', verified: true };
+  if (hay.includes('remora')) return { issuer: 'Remora Markets', verified: true };
+  if (hay.includes('dinari') || hay.includes('dshare')) {
+    return { issuer: 'Dinari dShares', verified: true };
+  }
   if (hay.includes('paxos') || hay.includes('paxg')) {
     return { issuer: 'Paxos Trust', verified: true };
   }
@@ -567,7 +604,7 @@ async function fetchRwaIssuersMap(): Promise<Map<string, RawRwaIssuerItem>> {
 async function fetchFeedBRwaCatalogue(): Promise<DiscoverAssetCard[]> {
   const retrievedAt = new Date().toISOString();
   return getOrSetCoinGeckoCache(
-    'cg:discover:feedB:solana_rwa_v3',
+    'cg:discover:feedB:solana_rwa_v6',
     COINGECKO_META_TTL_MS,
     async () => {
       // 1. Solana-first discovery: Jupiter Tokens v2 + CoinGecko RWA endpoints in parallel
@@ -579,7 +616,7 @@ async function fetchFeedBRwaCatalogue(): Promise<DiscoverAssetCard[]> {
         ),
         fetchRwaIssuersMap(),
         fetchCoinGecko<RawRwaMarketItem[] | { data?: RawRwaMarketItem[] }>(
-          '/rwas/markets?vs_currency=usd&per_page=50&page=1'
+          '/rwas/markets?vs_currency=usd&per_page=100&page=1'
         ).catch(() => null),
         fetchCoinGecko<RawRwaListItem[] | { data?: RawRwaListItem[] }>(
           '/rwas/list'
@@ -655,17 +692,39 @@ async function fetchFeedBRwaCatalogue(): Promise<DiscoverAssetCard[]> {
         candidatesByMint.set(mint, existing);
       }
 
-      const candidates = Array.from(candidatesByMint.values()).slice(0, 35);
+      const candidates = Array.from(candidatesByMint.values()).slice(0, 60);
+      const batchedPrices = await getUsdPricesByMints(
+        candidates.map((c) => c.mint)
+      ).catch(
+        () => ({} as Record<string, { priceUsd: number | null; change24h: number | null }>)
+      );
 
-      const evaluated = await Promise.all(
-        candidates.map(async (cand): Promise<DiscoverAssetCard | null> => {
+      // Evaluate in bounded batches to avoid bursting Jupiter rate limits
+      const evaluated: Array<DiscoverAssetCard | null> = [];
+      const BATCH_SIZE = 12;
+      for (let i = 0; i < candidates.length; i += BATCH_SIZE) {
+        const batch = candidates.slice(i, i + BATCH_SIZE);
+        const batchResults = await Promise.all(
+          batch.map(async (cand): Promise<DiscoverAssetCard | null> => {
           const decimals = cand.jup?.decimals ?? 6;
+          const hasVerifiedJupPrice =
+            Boolean(cand.jup) &&
+            typeof cand.jup?.usdPrice === 'number' &&
+            cand.jup.usdPrice > 0;
+          const hasMetadata = Boolean(
+            cand.jup?.name || cand.rwa?.name || cand.seed?.name
+          );
+
           const [route, cgSnap] = await Promise.all([
-            checkJupiterRouteWithPrice(cand.mint, decimals),
-            getSolanaTokenByMint(cand.mint).catch(() => null),
+            hasVerifiedJupPrice
+              ? Promise.resolve({ tradable: true, impliedPriceUsd: cand.jup!.usdPrice! })
+              : checkJupiterRouteWithPrice(cand.mint, decimals),
+            hasMetadata
+              ? Promise.resolve(null)
+              : getSolanaTokenByMint(cand.mint).catch(() => null),
           ]);
 
-          // Strict requirement: must have a live Jupiter route (AMM or RFQ)
+          // Strict requirement: must have a live Jupiter route or verified Jupiter Tokens v2 price
           if (!route.tradable) return null;
 
           const baseSymbol = (
@@ -676,11 +735,11 @@ async function fetchFeedBRwaCatalogue(): Promise<DiscoverAssetCard[]> {
             cand.mint.slice(0, 4)
           ).toUpperCase();
 
-          // Match back to CoinGecko RWA market record by mint or stripped symbol (e.g. NVDAx -> NVDA)
+          // Match back to CoinGecko RWA market record by mint or stripped symbol (e.g. NVDAx / NVDAon -> NVDA)
           const rwaMatch =
             cand.rwa ||
             rwaBySymbol.get(baseSymbol) ||
-            rwaBySymbol.get(baseSymbol.replace(/X$/, ''));
+            rwaBySymbol.get(baseSymbol.replace(/(?:X|ON)$/, ''));
 
           const rwaId = rwaMatch?.rwa_id || rwaMatch?.id || null;
           const listMeta = rwaId ? listMap.get(rwaId) : undefined;
@@ -703,7 +762,8 @@ async function fetchFeedBRwaCatalogue(): Promise<DiscoverAssetCard[]> {
               rwaMatch?.asset_class || listMeta?.asset_class,
               rwaMatch?.category || listMeta?.category,
               name,
-              baseSymbol
+              baseSymbol,
+              cand.jup?.tags
             );
 
           const inferred = inferRwaIssuerFromName(
@@ -724,12 +784,14 @@ async function fetchFeedBRwaCatalogue(): Promise<DiscoverAssetCard[]> {
               inferred.verified
           );
 
-          // Price resolution: CoinGecko snapshot -> CoinGecko RWA market -> Jupiter token price -> Jupiter quote implied price
+          // Price resolution: CoinGecko snapshot -> batched CoinGecko price -> CoinGecko RWA market -> Jupiter token price -> Jupiter quote implied price
+          const batchedPrice = batchedPrices[cand.mint];
           const rwaPrice = numOrNull(
             rwaMatch?.price_usd ?? rwaMatch?.current_price
           );
           const priceUsd =
             cgSnap?.priceUsd ??
+            batchedPrice?.priceUsd ??
             rwaPrice ??
             cand.jup?.usdPrice ??
             route.impliedPriceUsd ??
@@ -737,6 +799,7 @@ async function fetchFeedBRwaCatalogue(): Promise<DiscoverAssetCard[]> {
 
           const change24h =
             cgSnap?.change24h ??
+            batchedPrice?.change24h ??
             numOrNull(rwaMatch?.price_change_percentage_24h);
           const volume24hUsd =
             cgSnap?.volume24hUsd ??
@@ -817,8 +880,10 @@ async function fetchFeedBRwaCatalogue(): Promise<DiscoverAssetCard[]> {
             },
             snapshot,
           };
-        })
-      );
+          })
+        );
+        evaluated.push(...batchResults);
+      }
 
       return filterSolanaTradableAssets(
         evaluated.filter((c): c is DiscoverAssetCard => c !== null)

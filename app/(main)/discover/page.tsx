@@ -12,7 +12,6 @@ import {
   Microscope,
   Search,
   ShieldCheck,
-  Sparkles,
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
@@ -420,7 +419,7 @@ export default function DiscoverPage() {
           {isVettedTrending && card.vetting.whyTrending ? (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/25 bg-accent-soft/50 px-3 py-2 text-[11px]">
               <div className="flex items-start gap-1.5 text-text-primary">
-                <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
+                <TrendingUp className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
                 <span>{card.vetting.whyTrending}</span>
               </div>
               {card.vetting.riskTier && (

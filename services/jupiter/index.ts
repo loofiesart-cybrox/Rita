@@ -645,7 +645,7 @@ export async function checkJupiterRouteWithPrice(
     const qs = new URLSearchParams({
       inputMint: usdcMint,
       outputMint: mint,
-      amount: '1000000', // 1 USDC
+      amount: '10000000', // 10 USDC (avoids $1 dust/RFQ min-order rejections on tokenized stocks)
     });
     const res = await fetch(`${JUPITER_V2_BASE}/order?${qs.toString()}`, {
       headers: {
@@ -672,7 +672,7 @@ export async function checkJupiterRouteWithPrice(
     let impliedPriceUsd: number | null = null;
     if (tradable && hasOutAmount) {
       const uiOut = Number(data.outAmount) / Math.pow(10, decimals);
-      const inUsd = typeof data.inUsdValue === 'number' && data.inUsdValue > 0 ? data.inUsdValue : 1;
+      const inUsd = typeof data.inUsdValue === 'number' && data.inUsdValue > 0 ? data.inUsdValue : 10;
       if (uiOut > 0 && Number.isFinite(inUsd / uiOut)) {
         impliedPriceUsd = inUsd / uiOut;
       }

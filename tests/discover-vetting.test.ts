@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  classifyRwaAssetClass,
   filterSolanaTradableAssets,
   vetCryptoForTrending,
 } from '@/services/coingecko/discover';
@@ -178,5 +179,14 @@ describe('Solana-tradable Discover filtering', () => {
     expect(filtered[0].symbol).toBe('USDY');
     expect(filtered[0].states.solanaDeployed).toBe(true);
     expect(filtered[0].states.jupiterTradable).toBe(true);
+  });
+
+  it('classifies Solana tokenized stocks (xStocks, Ondo, PreStocks), ETFs, commodities, and treasury RWAs accurately', () => {
+    expect(classifyRwaAssetClass(null, null, 'NVIDIA xStock', 'NVDAx', ['xstocks'])).toBe('stocks');
+    expect(classifyRwaAssetClass(null, null, 'Apple (Ondo Tokenized)', 'AAPLon', [])).toBe('stocks');
+    expect(classifyRwaAssetClass(null, null, 'SpaceX PreStocks', 'SPACEX', [])).toBe('stocks');
+    expect(classifyRwaAssetClass(null, null, 'SP500 xStock', 'SPYx', [])).toBe('etfs');
+    expect(classifyRwaAssetClass(null, null, 'Tether Gold', 'XAUT', [])).toBe('commodities');
+    expect(classifyRwaAssetClass(null, null, 'Ondo US Dollar Yield', 'USDY', [])).toBe('rwa');
   });
 });

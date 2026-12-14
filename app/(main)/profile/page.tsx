@@ -13,6 +13,7 @@ import {
   MessageCircle,
   Moon,
   Search,
+  Share2,
   ShieldCheck,
   Sun,
   UserPlus,
@@ -133,6 +134,42 @@ export default function ProfilePage() {
       });
     } finally {
       setSavingProfile(false);
+    }
+  };
+
+  const handleInviteFriends = async () => {
+    if (!profile?.username || typeof window === 'undefined') return;
+    const inviteUrl = `${window.location.origin}/invite/${profile.username}`;
+    const shareTitle = "You're invited to Rita";
+    const shareText = `You're invited to join me on Rita — add me as @${profile.username}!`;
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: shareTitle,
+          text: shareText,
+          url: inviteUrl,
+        });
+        return;
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') {
+          return;
+        }
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      toast({
+        variant: 'success',
+        title: 'Invite link copied',
+        description: 'Share it on WhatsApp or social media for a dedicated invite card.',
+      });
+    } catch {
+      toast({
+        variant: 'error',
+        title: 'Could not copy invite link',
+      });
     }
   };
 
@@ -378,9 +415,21 @@ export default function ProfilePage() {
 
           {/* Find Friends */}
           <section className="space-y-3 rounded-3xl border border-border-hairline bg-bg-surface p-6">
-            <h2 className="text-sm font-semibold text-text-primary">
-              Find People on Rita
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-text-primary">
+                Find People on Rita
+              </h2>
+              {profile?.username && (
+                <button
+                  type="button"
+                  onClick={handleInviteFriends}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-white"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  <span>Invite Friends</span>
+                </button>
+              )}
+            </div>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
               <input

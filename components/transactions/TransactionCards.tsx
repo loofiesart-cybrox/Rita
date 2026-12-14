@@ -10,7 +10,6 @@ import {
   ExternalLink,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
   XCircle,
 } from 'lucide-react';
 import {
@@ -425,7 +424,7 @@ function TxPreviewCardInner({
         <div className="flex items-center gap-1.5">
           {isGasless && (
             <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent">
-              <Sparkles className="h-3 w-3" />
+              <CheckCircle2 className="h-3 w-3" />
               Gasless swap
             </span>
           )}

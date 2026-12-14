@@ -91,6 +91,7 @@ export async function fetchCoinGecko<T>(path: string, retries = 2): Promise<T> {
       res = await fetch(url, {
         headers,
         cache: 'no-store',
+        signal: AbortSignal.timeout(6_000),
       });
     } catch (err) {
       if (attempt < retries) {
