@@ -391,19 +391,19 @@ export default function DiscoverPage() {
 
           {/* Metrics Row */}
           <div className="grid grid-cols-3 gap-2 rounded-xl bg-bg-primary px-3 py-2 text-[11px] tabular-nums">
-            <div>
+            <div className="min-w-0">
               <div className="text-[10px] text-text-muted">MCap</div>
-              <div className="font-semibold text-text-primary">
+              <div className="truncate font-semibold text-text-primary">
                 {formatCompactUsd(card.marketCapUsd)}
               </div>
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="text-[10px] text-text-muted">24h Vol</div>
-              <div className="font-semibold text-text-primary">
+              <div className="truncate font-semibold text-text-primary">
                 {formatCompactUsd(card.volume24hUsd)}
               </div>
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="text-[10px] text-text-muted">
                 {isCrypto ? 'Liquidity' : 'Issuer'}
               </div>
@@ -482,8 +482,8 @@ export default function DiscoverPage() {
 
   return (
     <AppShell>
-      <div className="flex-1 overflow-y-auto px-4 py-6 md:px-8">
-        <div className="mx-auto max-w-5xl space-y-5">
+      <div className="flex-1 overflow-x-hidden overflow-y-auto px-4 py-6 md:px-8">
+        <div className="mx-auto max-w-5xl min-w-0 space-y-5">
           {/* Header */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -509,8 +509,8 @@ export default function DiscoverPage() {
           </div>
 
           {/* One Unified Search Experience */}
-          <form onSubmit={handleSearch} className="flex gap-2">
-            <div className="relative flex-1">
+          <form onSubmit={handleSearch} className="flex min-w-0 gap-2">
+            <div className="relative min-w-0 flex-1">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
               <input
                 type="text"
@@ -520,12 +520,12 @@ export default function DiscoverPage() {
                   if (!e.target.value.trim()) setSubmittedQuery('');
                 }}
                 placeholder="Search across Crypto, Stocks, ETFs, Commodities, RWA, or Solana CA…"
-                className="min-h-[44px] w-full rounded-2xl border border-border-hairline bg-bg-surface py-3 pl-10 pr-4 text-base text-text-primary outline-none focus:border-accent md:text-sm"
+                className="min-h-[44px] w-full min-w-0 rounded-2xl border border-border-hairline bg-bg-surface py-3 pl-10 pr-4 text-base text-text-primary outline-none focus:border-accent md:text-sm"
               />
             </div>
             <button
               type="submit"
-              className="min-h-[44px] rounded-2xl bg-accent px-5 py-3 text-sm font-semibold text-white hover:bg-accent-hover"
+              className="min-h-[44px] shrink-0 rounded-2xl bg-accent px-4 py-3 text-sm font-semibold text-white hover:bg-accent-hover sm:px-5"
             >
               Search
             </button>

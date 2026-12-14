@@ -135,7 +135,7 @@ export function AppShell({ children, unreadCount = 0 }: AppShellProps) {
   }
 
   return (
-    <div className="flex h-[100dvh] w-full overflow-x-hidden overflow-y-hidden bg-bg-primary text-text-primary">
+    <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-bg-primary text-text-primary md:flex-row">
       {/* Desktop Left Sidebar */}
       <aside className="hidden w-60 shrink-0 flex-col justify-between border-r border-border-hairline bg-bg-surface px-3 py-4 md:flex">
         <div className="space-y-6">
@@ -215,12 +215,12 @@ export function AppShell({ children, unreadCount = 0 }: AppShellProps) {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex min-w-0 flex-1 flex-col overflow-hidden pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {children}
       </main>
 
       {/* Mobile Bottom Tab Bar */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex min-h-[calc(4rem+env(safe-area-inset-bottom))] items-center justify-around border-t border-border-hairline bg-bg-surface px-2 pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav className="z-30 flex min-h-[calc(4rem+env(safe-area-inset-bottom))] shrink-0 items-center justify-around border-t border-border-hairline bg-bg-surface px-2 pb-[env(safe-area-inset-bottom)] md:hidden">
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
           const active = pathname.startsWith(href);
           return (

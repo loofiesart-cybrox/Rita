@@ -80,7 +80,10 @@ export default function ChatsPage() {
   const { toast } = useToast();
 
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return new URLSearchParams(window.location.search).get('chat');
+  });
   const [messages, setMessages] = useState<MessageRecord[]>([]);
   const [loadingConvs, setLoadingConvs] = useState(true);
   const [loadingMsgs, setLoadingMsgs] = useState(false);
@@ -147,6 +150,40 @@ export default function ChatsPage() {
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const composerInputRef = useRef<HTMLInputElement | null>(null);
   const mediaInputRef = useRef<HTMLInputElement | null>(null);
+  const prevSelectedIdRef = useRef<string | null>(selectedId);
+
+  // Sync active chat thread with ?chat=<id> so browser/WebView Back returns to the chat list cleanly
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    const currentParam = url.searchParams.get('chat');
+
+    if (selectedId && currentParam !== selectedId) {
+      url.searchParams.set('chat', selectedId);
+      if (!prevSelectedIdRef.current) {
+        window.history.pushState({ chatId: selectedId }, '', url.toString());
+      } else {
+        window.history.replaceState({ chatId: selectedId }, '', url.toString());
+      }
+    } else if (!selectedId && currentParam) {
+      url.searchParams.delete('chat');
+      window.history.replaceState({}, '', url.toString());
+    }
+    prevSelectedIdRef.current = selectedId;
+  }, [selectedId]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopState = (e: PopStateEvent) => {
+      if ((e.state as { ritaAutopsyModal?: boolean } | null)?.ritaAutopsyModal) {
+        return;
+      }
+      const nextChat = new URLSearchParams(window.location.search).get('chat');
+      setSelectedId(nextChat);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -1147,7 +1184,7 @@ export default function ChatsPage() {
                         )}
 
                         <div
-                          className={`group relative max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm sm:max-w-[72%] ${
+                          className={`group relative max-w-[85%] min-w-0 break-words [overflow-wrap:anywhere] rounded-2xl px-3.5 py-2.5 text-sm sm:max-w-[72%] ${
                             isOwn
                               ? 'bg-accent text-white'
                               : isRita
@@ -1236,7 +1273,7 @@ export default function ChatsPage() {
 
                           {/* Shared Token Card */}
                           {tokenShare && (
-                            <div className="mt-2 min-w-[220px] rounded-xl border border-border-hairline bg-bg-primary p-2.5 text-text-primary transition-colors hover:border-accent">
+                            <div className="mt-2 w-full min-w-0 rounded-xl border border-border-hairline bg-bg-primary p-2.5 text-text-primary transition-colors hover:border-accent">
                               <button
                                 type="button"
                                 onClick={() =>
@@ -1306,7 +1343,7 @@ export default function ChatsPage() {
                               }}
                             />
                           ) : agentMeta?.token ? (
-                            <div className="mt-2 min-w-[220px] space-y-2 rounded-xl border border-border-hairline bg-bg-primary p-2.5 transition-colors hover:border-accent">
+                            <div className="mt-2 w-full min-w-0 space-y-2 rounded-xl border border-border-hairline bg-bg-primary p-2.5 transition-colors hover:border-accent">
                               <button
                                 type="button"
                                 onClick={() =>
@@ -1528,7 +1565,7 @@ export default function ChatsPage() {
                   </div>
                 )}
 
-                <form onSubmit={handleSendMessage} className="flex items-center gap-1.5 md:gap-2">
+                <form onSubmit={handleSendMessage} className="flex w-full min-w-0 items-center gap-1 sm:gap-1.5 md:gap-2">
                   <button
                     type="button"
                     onClick={() => {
@@ -1539,7 +1576,7 @@ export default function ChatsPage() {
                       );
                       composerInputRef.current?.focus();
                     }}
-                    className="min-h-[44px] shrink-0 rounded-xl border border-border-hairline bg-bg-primary px-2.5 py-2 text-xs font-semibold text-accent hover:bg-accent-soft"
+                    className="min-h-[40px] shrink-0 rounded-xl border border-border-hairline bg-bg-primary px-2 py-2 text-[11px] font-semibold text-accent hover:bg-accent-soft sm:min-h-[44px] sm:px-2.5 sm:text-xs"
                     title="Invoke @Rita assistant"
                   >
                     @Rita
@@ -1547,7 +1584,7 @@ export default function ChatsPage() {
                   <button
                     type="button"
                     onClick={() => setShareModalOpen(true)}
-                    className="min-h-[44px] shrink-0 rounded-xl border border-border-hairline bg-bg-primary px-2.5 py-2 text-xs font-medium text-text-muted hover:bg-bg-muted hover:text-text-primary"
+                    className="min-h-[40px] shrink-0 rounded-xl border border-border-hairline bg-bg-primary px-2 py-2 text-[11px] font-medium text-text-muted hover:bg-bg-muted hover:text-text-primary sm:min-h-[44px] sm:px-2.5 sm:text-xs"
                     title="Share a token card"
                   >
                     $Token
@@ -1556,7 +1593,7 @@ export default function ChatsPage() {
                     type="button"
                     disabled={preparingMedia || sending}
                     onClick={() => mediaInputRef.current?.click()}
-                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border-hairline bg-bg-primary text-text-muted transition-colors hover:bg-bg-muted hover:text-text-primary disabled:opacity-50"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border-hairline bg-bg-primary text-text-muted transition-colors hover:bg-bg-muted hover:text-text-primary disabled:opacity-50 sm:h-11 sm:w-11"
                     title="Attach photo"
                     aria-label="Attach photo"
                   >
@@ -1579,13 +1616,13 @@ export default function ChatsPage() {
                     placeholder={
                       pendingMedia ? 'Add a caption (optional)…' : 'Message, $SOL, or @Rita…'
                     }
-                    className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-border-hairline bg-bg-primary px-3.5 py-2 text-base text-text-primary outline-none focus:border-accent md:text-sm"
+                    className="min-h-[40px] min-w-0 flex-1 rounded-xl border border-border-hairline bg-bg-primary px-3 py-2 text-base text-text-primary outline-none focus:border-accent sm:min-h-[44px] sm:px-3.5 md:text-sm"
                   />
 
                   <button
                     type="submit"
                     disabled={sending || preparingMedia || (!draft.trim() && !pendingMedia)}
-                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-white transition-colors hover:bg-accent-hover disabled:opacity-50 sm:h-11 sm:w-11"
                     aria-label="Send message"
                   >
                     <Send className="h-4 w-4" />

@@ -58,7 +58,7 @@ export function ChatTokenCard({
 
   return (
     <div
-      className={`mt-2 w-full min-w-[260px] max-w-[340px] rounded-2xl border p-3 text-left transition-colors ${
+      className={`mt-2 w-full min-w-0 max-w-[340px] rounded-2xl border p-3 text-left transition-colors ${
         isOwnMessage
           ? 'border-white/20 bg-bg-primary/95 text-text-primary shadow-sm'
           : 'border-border-hairline bg-bg-primary text-text-primary'

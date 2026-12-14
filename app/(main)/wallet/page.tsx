@@ -125,8 +125,8 @@ export default function WalletPage() {
 
   return (
     <AppShell>
-      <div className="flex-1 overflow-y-auto px-4 py-6 md:px-8">
-        <div className="mx-auto max-w-3xl space-y-6">
+      <div className="flex-1 overflow-x-hidden overflow-y-auto px-4 py-6 md:px-8">
+        <div className="mx-auto max-w-3xl min-w-0 space-y-6">
           {/* Header & Balance Card */}
           <section className="rounded-3xl border border-border-hairline bg-bg-surface p-6">
             <div className="flex flex-wrap items-start justify-between gap-4">
