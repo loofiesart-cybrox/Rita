@@ -1,8 +1,8 @@
-# Rita — Social Crypto Application on Solana
+# Rita — Your shortcut to social finance on Solana.
 
-**Talk about tokens. Understand tokens. Act on tokens. Send tokens. All without leaving the conversation.**
+**From discovering markets to trading and sharing assets, everything happens right inside your conversations.**
 
-Rita is a consumer-first social cryptocurrency app built with Next.js (App Router), TypeScript, Tailwind CSS, Privy (auth + embedded Solana wallets), Supabase (PostgreSQL + Realtime), CoinGecko (market data), Groq (`openai/gpt-oss-120b`) + Gemini fallback (`@Rita`), Solana Mainnet (`@solana/web3.js` + `@solana/spl-token`), and Jupiter Swap API v2.
+Rita is a consumer-first social finance platform built on Solana with Next.js (App Router), TypeScript, Tailwind CSS, Privy (auth + embedded Solana wallets), Supabase (PostgreSQL + Realtime), CoinGecko (market data), Groq (`openai/gpt-oss-120b`) + Gemini fallback (`@Rita`), Solana Mainnet (`@solana/web3.js` + `@solana/spl-token`), and Jupiter Swap API v2.
 
 ## Architecture
 
