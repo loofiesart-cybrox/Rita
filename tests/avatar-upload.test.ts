@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { detectImageMagicBytes } from '@/app/api/profile/avatar/route';
+import { detectImageMagicBytes } from '@/lib/media/image-validation';
 
 const storageUploadMock = vi.fn(async () => ({ error: null }));
 const storageListMock = vi.fn(async () => ({

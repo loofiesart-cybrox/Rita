@@ -12,8 +12,6 @@ import {
 import { checkRateLimit } from '@/lib/security/rate-limit';
 import { detectImageMagicBytes } from '@/lib/media/image-validation';
 
-export { detectImageMagicBytes };
-
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024; // 2 MB strict cap
 const AVATARS_BUCKET = 'avatars';
 

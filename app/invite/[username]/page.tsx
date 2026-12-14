@@ -4,6 +4,11 @@ import { ArrowRight, MessageCircle, ShieldCheck, TrendingUp } from 'lucide-react
 import { lookupPublicInviter } from '@/lib/invite/lookup';
 import { normalizeUsername } from '@/lib/validation';
 
+// Invite pages resolve the username and public profile at request time and
+// live under the global Privy provider, which reads request-bound state.
+// Keep this route out of the static instant prerender path.
+export const instant = false;
+
 export async function generateMetadata({
   params,
 }: {

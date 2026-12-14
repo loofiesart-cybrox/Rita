@@ -66,13 +66,18 @@ const nextConfig: NextConfig = {
     },
   },
   webpack: (config) => {
-    config.externals = {
-      ...(config.externals || {}),
+    const solanaExternals = {
       '@solana/kit': 'commonjs @solana/kit',
       '@solana-program/memo': 'commonjs @solana-program/memo',
       '@solana-program/system': 'commonjs @solana-program/system',
       '@solana-program/token': 'commonjs @solana-program/token',
     };
+
+    // Next may provide externals as an array. Preserve that shape instead of
+    // spreading array indexes into an object, which Webpack rejects.
+    config.externals = Array.isArray(config.externals)
+      ? [...config.externals, solanaExternals]
+      : { ...(config.externals || {}), ...solanaExternals };
     return config;
   },
 };
